@@ -52,29 +52,99 @@
   },
   "entity": {
     "sensor": {
-      "steps": { "name": "Шаги за день" },
-      "distance": { "name": "Дистанция за день" },
-      "calories": { "name": "Калории за день" },
-      "activity_duration": { "name": "Активность за день" },
-      "walking_duration": { "name": "Ходьба за день" },
-      "active_hours": { "name": "Активные часы за день" },
-      "moderate_high_intensity_minutes": { "name": "Интенсивные минуты за день" },
-      "step_goal": { "name": "Цель по шагам" },
-      "resting_heart_rate": { "name": "Пульс покоя" },
-      "heart_rate": { "name": "Пульс" },
-      "max_heart_rate": { "name": "Максимальный пульс за день" },
-      "min_heart_rate": { "name": "Минимальный пульс за день" },
-      "sleep_duration": { "name": "Сон" },
-      "sleep_deep": { "name": "Глубокий сон" },
-      "sleep_rem": { "name": "Сновидения (REM)" },
-      "sleep_light": { "name": "Поверхностный сон" },
-      "sleep_awake": { "name": "Бодрствование во сне" },
-      "sleep_score": { "name": "Оценка сна" },
-      "sleep_efficiency": { "name": "Эффективность сна" },
-      "sleep_hrv": { "name": "ВСР во сне" },
-      "sleep_spo2": { "name": "SpO2 во сне" },
-      "stress": { "name": "Стресс" },
-      "stress_last": { "name": "Стресс (последнее измерение)" },
+      "steps": {
+        "name": "Шаги за день"
+      },
+      "distance": {
+        "name": "Дистанция за день"
+      },
+      "calories": {
+        "name": "Калории за день"
+      },
+      "activity_duration": {
+        "name": "Активность за день"
+      },
+      "walking_duration": {
+        "name": "Ходьба за день"
+      },
+      "active_hours": {
+        "name": "Активные часы за день"
+      },
+      "moderate_high_intensity_minutes": {
+        "name": "Интенсивные минуты за день"
+      },
+      "step_goal": {
+        "name": "Цель по шагам"
+      },
+      "resting_heart_rate": {
+        "name": "Пульс покоя"
+      },
+      "heart_rate": {
+        "name": "Пульс"
+      },
+      "max_heart_rate": {
+        "name": "Максимальный пульс за день"
+      },
+      "min_heart_rate": {
+        "name": "Минимальный пульс за день"
+      },
+      "sleep_duration": {
+        "name": "Сон"
+      },
+      "sleep_deep": {
+        "name": "Глубокий сон"
+      },
+      "sleep_rem": {
+        "name": "Сновидения (REM)"
+      },
+      "sleep_light": {
+        "name": "Поверхностный сон"
+      },
+      "sleep_awake": {
+        "name": "Бодрствование во сне"
+      },
+      "sleep_score": {
+        "name": "Оценка сна"
+      },
+      "sleep_efficiency": {
+        "name": "Эффективность сна"
+      },
+      "sleep_hrv": {
+        "name": "ВСР во сне"
+      },
+      "sleep_spo2": {
+        "name": "SpO2 во сне"
+      },
+      "spo2": {
+        "name": "Сатурация (SpO2)"
+      },
+      "spo2_average": {
+        "name": "Средний SpO2 за сегодня"
+      },
+      "stress": {
+        "name": "Стресс"
+      },
+      "stress_last": {
+        "name": "Стресс (последнее измерение)"
+      },
+      "weight": {
+        "name": "Вес"
+      },
+      "bmi": {
+        "name": "ИМТ"
+      },
+      "body_fat": {
+        "name": "Жировая масса"
+      },
+      "muscle_mass": {
+        "name": "Мышечная масса"
+      },
+      "basal_metabolism": {
+        "name": "Базовый обмен"
+      },
+      "visceral_fat": {
+        "name": "Висцеральный жир"
+      },
       "last_activity": {
         "name": "Последняя тренировка",
         "state": {
@@ -91,11 +161,21 @@
           "unknown": "Неизвестный тип"
         }
       },
-      "last_activity_duration": { "name": "Длительность последней тренировки" },
-      "last_activity_distance": { "name": "Дистанция последней тренировки" },
-      "last_activity_calories": { "name": "Калории последней тренировки" },
-      "workouts": { "name": "Тренировок за период" },
-      "relogin_in": { "name": "Повторный вход через, дней" }
+      "last_activity_duration": {
+        "name": "Длительность последней тренировки"
+      },
+      "last_activity_distance": {
+        "name": "Дистанция последней тренировки"
+      },
+      "last_activity_calories": {
+        "name": "Калории последней тренировки"
+      },
+      "workouts": {
+        "name": "Тренировок за период"
+      },
+      "relogin_in": {
+        "name": "Повторный вход через, дней"
+      }
     }
   }
 }

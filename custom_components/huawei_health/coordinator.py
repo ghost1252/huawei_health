@@ -72,6 +72,17 @@ class HuaweiHealthData:
     def sessions(self) -> list[dict]:
         return (self.coordinator.data or {}).get("sessions") or []
 
+    def latest_weighing(self, lookback_days: int = 0) -> tuple[str, dict] | None:
+        """Newest weighing row and the date it belongs to."""
+        weights = (self.coordinator.data or {}).get("weights") or {}
+        offset = date.today()
+        for _ in range(lookback_days + 1):
+            row = weights.get(offset.isoformat())
+            if row:
+                return offset.isoformat(), row
+            offset -= timedelta(days=1)
+        return None
+
 
 class HuaweiHealthCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Polls the account's cloud, in a worker thread, with a self-rotating token."""
@@ -107,6 +118,7 @@ class HuaweiHealthCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         entry = self.config_entry
         history = int(entry.options.get(CONF_HISTORY_DAYS) or DEFAULT_HISTORY_DAYS)
         days: dict[str, dict] = {}
+        weights: dict[str, dict] = {}
         failures: list[str] = []
 
         def run(name: str, fetch, merge) -> None:
@@ -127,9 +139,19 @@ class HuaweiHealthCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             for row in rows:
                 days.setdefault(row["date"], {}).update(row)
 
+        def merge_weight(rows: list[dict]) -> None:
+            # Two weighings on one day: the later clock stamp wins.
+            for row in rows:
+                current = weights.get(row["date"])
+                if current is None or row["time"] > current["time"]:
+                    weights[row["date"]] = row
+
         run("activity", lambda: self.client.daily_summary(history), merge_daily)
         if entry.options.get(CONF_ENABLE_HEALTH, True):
             run("health", lambda: self.client.health_summary(history), merge_health)
+            # Weighings are rare; the ten-day ByTime window is the cloud's ceiling and
+            # a 30-day pull costs at most three requests.
+            run("weight", lambda: self.client.weight_history(30), merge_weight)
 
         workouts: list[dict] = []
         window_days = int(entry.options.get(CONF_WORKOUT_DAYS) or DEFAULT_WORKOUT_DAYS)
@@ -144,6 +166,7 @@ class HuaweiHealthCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         workouts.sort(key=lambda session: session["start"])
         return {
             "days": days,
+            "weights": weights,
             "sessions": workouts,
             "latest_session": workouts[-1] if workouts else None,
             "window_days": window_days,

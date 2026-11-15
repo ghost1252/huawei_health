@@ -18,6 +18,7 @@ from homeassistant.const import (
     PERCENTAGE,
     UnitOfEnergy,
     UnitOfLength,
+    UnitOfMass,
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
@@ -92,6 +93,36 @@ def activity_name(data: HuaweiHealthData) -> str | None:
     # A state outside the declared options makes HA log a warning, so unknown ids from a
     # newer app version collapse to one value.
     return SPORT_TYPES.get(session["sport_type"], "unknown")
+
+
+def _weighing_attributes(field: str, lookback: int = 30):
+    def attributes(data: HuaweiHealthData) -> dict[str, Any]:
+        found = data.latest_weighing(lookback)
+        if found is None:
+            return {}
+        date, row = found
+        out = {"date": date, "weighed_at": datetime.fromtimestamp(row["time"] / 1000)
+                .strftime("%Y-%m-%d %H:%M")}
+        for key in ("weight", "bmi", "body_fat", "muscle_mass",
+                    "skeletal_muscle_mass", "basal_metabolism", "visceral_fat",
+                    "body_score", "body_age"):
+            if row.get(key) is not None:
+                out[key] = row[key]
+        if field != "weight" and row.get("moisture") is not None:
+            out["moisture"] = round(row["moisture"] * 1000)
+        if field == "weight" and row.get("height") is not None:
+            out["height"] = row["height"]
+        return out
+
+    return attributes
+
+
+def weighing_value(field: str, lookback: int = 30) -> Callable[[HuaweiHealthData], Any]:
+    def get(data: HuaweiHealthData) -> Any:
+        found = data.latest_weighing(lookback)
+        return None if found is None else found[1].get(field)
+
+    return get
 
 
 def _days_left(data: HuaweiHealthData) -> float | None:
@@ -234,6 +265,17 @@ DESCRIPTIONS: tuple[HuaweiSensorDescription, ...] = (
         icon="mdi:oximeter",
         value=day_value("sleep_spo2", lookback=1),
         attributes=day_date("sleep_spo2", lookback=1)),
+    # ── daytime SpO2 (the band's rolling measurement, type 16) ────────────
+    HuaweiSensorDescription(
+        key="spo2", translation_key="spo2", name="SpO2",
+        native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:oximeter",
+        value=day_value("spo2"), attributes=day_date("spo2")),
+    HuaweiSensorDescription(
+        key="spo2_average", translation_key="spo2_average", name="SpO2 average today",
+        native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:oximeter", entity_registry_enabled_default=False,
+        value=day_value("spo2_average"), attributes=day_date("spo2_average")),
     # ── stress ─────────────────────────────────────────────────────────────
     HuaweiSensorDescription(
         key="stress", translation_key="stress", name="Stress", native_unit_of_measurement=UNIT_SCORE,
@@ -244,6 +286,46 @@ DESCRIPTIONS: tuple[HuaweiSensorDescription, ...] = (
         native_unit_of_measurement=UNIT_SCORE, state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:gauge", entity_registry_enabled_default=False,
         value=day_value("stress_last"), attributes=day_date("stress_last")),
+    # ── body composition, from the connected scale (type 10006) ───────────
+    # The latest weighing, looking back up to 30 days — a scale that is used
+    # weekly still updates the sensors when it is stepped on.
+    HuaweiSensorDescription(
+        key="weight", translation_key="weight", name="Weight",
+        device_class=SensorDeviceClass.WEIGHT,
+        native_unit_of_measurement=UnitOfMass.KILOGRAM,
+        suggested_display_precision=2, state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:scale",
+        value=weighing_value("weight"), attributes=_weighing_attributes("weight")),
+    HuaweiSensorDescription(
+        key="bmi", translation_key="bmi", name="BMI",
+        state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=1,
+        icon="mdi:human-greeting",
+        value=weighing_value("bmi"), attributes=_weighing_attributes("bmi")),
+    HuaweiSensorDescription(
+        key="body_fat", translation_key="body_fat", name="Body fat",
+        native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1, icon="mdi:percent",
+        value=weighing_value("body_fat"), attributes=_weighing_attributes("body_fat")),
+    HuaweiSensorDescription(
+        key="muscle_mass", translation_key="muscle_mass", name="Muscle mass",
+        device_class=SensorDeviceClass.WEIGHT, native_unit_of_measurement=UnitOfMass.KILOGRAM,
+        suggested_display_precision=1, state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:human-muscle",
+        value=weighing_value("muscle_mass"), attributes=_weighing_attributes("muscle_mass")),
+    HuaweiSensorDescription(
+        key="basal_metabolism", translation_key="basal_metabolism", name="Basal metabolism",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_CALORIE,
+        suggested_display_precision=0, state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:fire-outline",
+        value=weighing_value("basal_metabolism"),
+        attributes=_weighing_attributes("basal_metabolism")),
+    HuaweiSensorDescription(
+        key="visceral_fat", translation_key="visceral_fat", name="Visceral fat level",
+        state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=0,
+        icon="mdi:ab-dom",
+        value=weighing_value("visceral_fat"),
+        attributes=_weighing_attributes("visceral_fat")),
     # ── workouts, rebuilt from the per-minute segments ─────────────────────
     HuaweiSensorDescription(
         key="last_activity", translation_key="last_activity", name="Last activity",

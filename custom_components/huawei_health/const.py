@@ -62,7 +62,8 @@ READ_PATHS: Final = {
 
 # getHealthStat/getHealthData type ids, named after the samplePoint keys in the answer.
 HEALTH_TYPES: Final = {7: "heart_rate", 9: "professional_sleep", 11: "stress",
-                       12: "exercise_intensity"}
+                       12: "exercise_intensity", 16: "blood_oxygen_saturation",
+                       10006: "weight_bodyfat_broad"}
 # sportTypes for the *ByTime endpoints. 5 is the phone/band's automatic minute-by-minute
 # walking track (it covers the whole day, so it is not a workout), 6/7/8 are sleep segments.
 # 14 shows up in the data but the app never names it, so it reads as unknown.

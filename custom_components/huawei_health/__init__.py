@@ -76,11 +76,13 @@ def _schedule_save(hass: HomeAssistant, entry: ConfigEntry, tokens: Tokens) -> N
     Rotation invalidates the previous access token server-side, so losing this write means
     losing the session until the account logs in again - hence threadsafe scheduling.
     """
-    hass.loop.call_soon_threadsafe(_save_tokens, hass, entry, tokens)
+    hass.loop.call_soon_threadsafe(hass.async_create_task,
+                                   _save_tokens(hass, entry, tokens))
 
 
-@callback
-def _save_tokens(hass: HomeAssistant, entry: ConfigEntry, tokens: Tokens) -> None:
+async def _save_tokens(hass: HomeAssistant, entry: ConfigEntry, tokens: Tokens) -> None:
+    # Runs on the event loop; async_update_entry is the loop-side API in every HA
+    # version this has seen.
     hass.config_entries.async_update_entry(
         entry,
         data={

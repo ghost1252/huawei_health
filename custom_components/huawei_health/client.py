@@ -600,12 +600,31 @@ class HuaweiHealthClient:
             lambda a, b: self.sports_detail(a, b, SESSION_SPORT_TYPES), start, end)
         return sport_sessions(records)
 
+    # SpO2 (type 16): verified server-side to batch with the other families; its stat
+    # family is bloodOxygenSaturationTotal. 10006 (weight) is answered only by the
+    # ByTime endpoint — getHealthStat refuses it with resultCode 1001.
     def health_summary(self, days: int = 3,
-                       types: Iterable[int] = (7, 9, 11, 12)) -> list[dict]:
+                       types: Iterable[int] = (7, 9, 11, 12, 16)) -> list[dict]:
         end = day_int(date.today())
         start = day_int(date.today() - timedelta(days=max(days, 1) - 1))
         response = self.health_stat(start, end, types=types)
         return health_series(response)
+
+    def weight_history(self, days: int = 30) -> list[dict]:
+        """Per-weighing body-composition rows, newest last.
+
+        Not routed through _by_time_range: the scale reuses its dataId across days
+        (1, 1, 1, 0, 1 for five separate weighings), so deduping by dataId would drop
+        real events. weight_series dedupes by the weighing's own modify stamp instead.
+        """
+        end = day_int(date.today())
+        start = day_int(date.today() - timedelta(days=max(days, 1) - 1))
+        records: list[dict] = []
+        for window_start, window_end in day_windows(start, end):
+            response = self.health_data(window_start, window_end, 10006)
+            for rows in (response.get("data") or {}).values():
+                records.extend(r for r in rows or [] if isinstance(r, dict))
+        return weight_series(records)
 
 
 # ── response shaping ─────────────────────────────────────────────────────
@@ -689,6 +708,12 @@ HEALTH_FAMILIES = {
         "maxScore": "stress_max",
         "minScore": "stress_min",
         "measureCount": "stress_measurements"}),
+    # SpO2 (type 16): batched with the others server-side, no extra request.
+    "bloodOxygenSaturationTotal": ("bloodOxygenSaturationBasic", {
+        "lastSaturation": "spo2",
+        "avgSaturation": "spo2_average",
+        "maxSaturation": "spo2_max",
+        "minSaturation": "spo2_min"}),
     "exerciseIntensityTotal": ("exerciseIntensityBasic", {
         "totalMidHighIntensity": "moderate_high_intensity_minutes"}),
 }
@@ -720,6 +745,69 @@ def health_series(payload: dict) -> list[dict]:
                         row[name] = datetime.fromtimestamp(stamp / 1000).strftime(
                             "%Y-%m-%d %H:%M")
     return [rows[key] for key in sorted(rows)]
+
+
+def weight_series(records: Iterable[dict]) -> list[dict]:
+    """One row per weighing, from the ByTime answer of type 10006.
+
+    The scale uploads one row per electrode reading of a single weighing, so rows that
+    carry the same per-field modify stamps are the same event and the fullest copy wins.
+    """
+    best: dict[tuple[str, int], dict] = {}
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        point = next((p for p in record.get("samplePoints") or []
+                      if p.get("key") == "WEIGHT_BODYFAT_BROAD"), None)
+        if point is None:
+            continue
+        try:
+            values = json.loads(point.get("value") or "{}")
+            stamps = json.loads(point.get("fieldsModifyTime") or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(values, dict) or not isinstance(stamps, dict):
+            continue
+        try:
+            stamp_ms = int(stamps.get("bodyWeight") or 0)
+        except (TypeError, ValueError):
+            stamp_ms = 0
+        if not stamp_ms:
+            stamp_ms = int(to_float(record.get("startTime")) or 0)
+        day = normalize_day(stamp_ms)
+        if not day:
+            continue
+        filled = sum(v is not None for v in values.values())
+        key = (day.isoformat(), stamp_ms)
+        current = best.get(key)
+        if current is None or filled > current["_filled"]:
+            best[key] = {**row_from_values(values), "date": day.isoformat(),
+                         "time": stamp_ms, "_filled": filled}
+    rows = sorted(best.values(), key=lambda row: (row["date"], row["time"]))
+    for row in rows:
+        row.pop("_filled", None)
+    return rows
+
+
+def row_from_values(values: dict) -> dict:
+    """The weighing fields the Health app shows, keyed for the daily rows."""
+    out: dict[str, Any] = {}
+    for key, name in (("bodyWeight", "weight"),
+                      ("bmi", "bmi"),
+                      ("bodyFatRate", "body_fat"),
+                      ("muscleMass", "muscle_mass"),
+                      ("skeletalMusclelMass", "skeletal_muscle_mass"),
+                      ("basalMetabolism", "basal_metabolism"),
+                      ("moisture", "moisture"),
+                      ("visceralFatLevel", "visceral_fat"),
+                      ("bodyScore", "body_score"),
+                      ("bodyAge", "body_age"),
+                      ("height", "height"),
+                      ("heartRate", "scale_heart_rate")):
+        got = to_float(values.get(key))
+        if got is not None and got > 0:
+            out[name] = got
+    return out
 
 
 def sport_sessions(records: Iterable[dict], gap_minutes: int = 15) -> list[dict]:
