@@ -9,23 +9,26 @@ DOMAIN: Final = "huawei_health"
 PLATFORMS: Final = ["sensor"]
 
 # ── protocol ─────────────────────────────────────────────────────────────
-# The Health app's own cloud. One host per GRS country group; the RU one is what the
-# account's app talks to, and every group answers for any client (verified live).
+# The Health app's own cloud. One host per GRS country group. Our account's data
+# lives on the CN node (verified live 2026-11-16: RU/DE nodes answer with an
+# empty payload for this token), so the CN host must stay first - it is the
+# default for new clients (APP_HOSTS[0]).
 APP_HOSTS: Final = (
+    "https://healthdata.dbankcloud.cn",               # 国内
     "https://sportdata-drru.things.dbankcloud.ru",
     "https://sportdata-dre.things.dbankcloud.com",
     "https://sportdata-dra.things.dbankcloud.com",
-    "https://healthdata.dbankcloud.cn",
 )
 
 # Token issuing/rotation lives on a different controller than the data (GRS key
 # domainHealthCloudCommon).
 SESSION_HOSTS: Final = (
+    "https://healthcommon-drcn.dbankcloud.cn",        # 加一条
     "https://healthcommon-drru.things.dbankcloud.ru",
     "https://healthcommon-dre.things.dbankcloud.com",
 )
 
-OAUTH_BASE: Final = "https://oauth-login.cloud.huawei.com/oauth2"
+OAUTH_BASE: Final = "https://oauth-login.cloud.huawei.com.cn/oauth2"
 AUTHORIZE_PATH: Final = "/v3/authorize"
 OBTAIN_PATH: Final = "/commonAbility/userAccessToken/obtain"
 REFRESH_PATH: Final = "/commonAbility/userAccessToken/refresh"

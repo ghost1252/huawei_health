@@ -292,7 +292,7 @@ DESCRIPTIONS: tuple[HuaweiSensorDescription, ...] = (
     HuaweiSensorDescription(
         key="weight", translation_key="weight", name="Weight",
         device_class=SensorDeviceClass.WEIGHT,
-        native_unit_of_measurement=UnitOfMass.KILOGRAM,
+        native_unit_of_measurement=UnitOfMass.KILOGRAMS,
         suggested_display_precision=2, state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:scale",
         value=weighing_value("weight"), attributes=_weighing_attributes("weight")),
@@ -308,7 +308,7 @@ DESCRIPTIONS: tuple[HuaweiSensorDescription, ...] = (
         value=weighing_value("body_fat"), attributes=_weighing_attributes("body_fat")),
     HuaweiSensorDescription(
         key="muscle_mass", translation_key="muscle_mass", name="Muscle mass",
-        device_class=SensorDeviceClass.WEIGHT, native_unit_of_measurement=UnitOfMass.KILOGRAM,
+        device_class=SensorDeviceClass.WEIGHT, native_unit_of_measurement=UnitOfMass.KILOGRAMS,
         suggested_display_precision=1, state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:human-muscle",
         value=weighing_value("muscle_mass"), attributes=_weighing_attributes("muscle_mass")),
