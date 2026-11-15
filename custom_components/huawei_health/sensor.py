@@ -270,7 +270,10 @@ DESCRIPTIONS: tuple[HuaweiSensorDescription, ...] = (
         key="spo2", translation_key="spo2", name="SpO2",
         native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:oximeter",
-        value=day_value("spo2"), attributes=day_date("spo2")),
+        # Daytime SpO2 fills lazily as the band syncs through the day, so an empty
+        # "today" is normal for the first few hours - fall back like the other
+        # per-day metrics instead of showing "unknown" all morning.
+        value=day_value("spo2", lookback=1), attributes=day_date("spo2", lookback=1)),
     HuaweiSensorDescription(
         key="spo2_average", translation_key="spo2_average", name="SpO2 average today",
         native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
