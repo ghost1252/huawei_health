@@ -695,6 +695,7 @@ HEALTH_FAMILIES = {
         "lightSleepTime": "sleep_light",
         "dreamTime": "sleep_rem",
         "awakeTime": "sleep_awake",
+        "daySleepTime": "sleep_daytime",
         "sleepScore": "sleep_score",
         "sleepEfficiency": "sleep_efficiency",
         "sleepLatency": "sleep_latency",

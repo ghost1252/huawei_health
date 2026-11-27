@@ -216,6 +216,12 @@ DESCRIPTIONS: tuple[HuaweiSensorDescription, ...] = (
         value=day_value("sleep_duration", lookback=1),
         attributes=day_date("sleep_duration", lookback=1)),
     HuaweiSensorDescription(
+        key="sleep_daytime", translation_key="sleep_daytime", name="Daytime sleep",
+        device_class=SensorDeviceClass.DURATION, native_unit_of_measurement=UnitOfTime.MINUTES,
+        state_class=SensorStateClass.MEASUREMENT, icon="mdi:sleep-off",
+        value=day_value("sleep_daytime", lookback=1),
+        attributes=day_date("sleep_daytime", lookback=1)),
+    HuaweiSensorDescription(
         key="sleep_deep", translation_key="sleep_deep", name="Deep sleep",
         device_class=SensorDeviceClass.DURATION, native_unit_of_measurement=UnitOfTime.MINUTES,
         state_class=SensorStateClass.MEASUREMENT, icon="mdi:weather-night",

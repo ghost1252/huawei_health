@@ -91,6 +91,9 @@
       "sleep_duration": {
         "name": "Sleep"
       },
+      "sleep_daytime": {
+        "name": "Daytime sleep"
+      },
       "sleep_deep": {
         "name": "Deep sleep"
       },
